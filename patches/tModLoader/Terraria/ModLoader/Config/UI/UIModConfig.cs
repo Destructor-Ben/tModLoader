@@ -40,7 +40,7 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 	public class ConfigPage(object name)
 	{
 		public object Name = name;
-		public readonly List<Tuple<UIElement, UIElement>> ConfigElements = new();
+		public readonly List<UIElement> ConfigElements = new();
 		public Color BackgroundColor = UICommon.MainPanelBackground;
 	}
 
@@ -249,6 +249,7 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 			Height = { Pixels = -listHeaderContainer.Height.Pixels - 5, Percent = 1f },
 			VAlign = 1f,
 			ListPadding = 5f,
+			ManualSortMethod = (list) => { }, // Elements added in order, no need to sort.
 		};
 		uiPanel.Append(configElementList);
 
@@ -515,11 +516,11 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 		// TODO: should a SearchFunction should be used instead to allow searching labels, tooltips, children, and "related phrases" that a modder can specify?
 		configElementList.Clear();
 		configElementList.AddRange(CurrentConfigPage.ConfigElements.Where(item => {
-			if (item.Item2 is ConfigElement configElement) {
+			if (item is ConfigElement configElement) {
 				return configElement.TextDisplayFunction().Contains(filterTextField.CurrentString, StringComparison.OrdinalIgnoreCase);
 			}
 			return true;
-		}).Select(x => x.Item1));
+		}));
 	}
 
 	protected virtual void RefreshScrollbar()
@@ -690,22 +691,21 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 		}
 
 		int top = 0;
-		int order = 0;
 		// ReSharper disable once LoopCanBePartlyConvertedToQuery
 		foreach (PropertyFieldWrapper variable in ConfigManager.GetFieldsAndProperties(config)) {
 			if (Attribute.IsDefined(variable.MemberInfo, typeof(JsonIgnoreAttribute)) && !Attribute.IsDefined(variable.MemberInfo, typeof(ShowDespiteJsonIgnoreAttribute)))
 				continue;
 
-			var header = HandleHeader(null, ref top, ref order, variable);
+			var header = HandleHeader(null, ref top, variable);
 			if (header is not null) {
 				configPage.ConfigElements.Add(header);
 			}
 
-			configPage.ConfigElements.Add(WrapIt(null, ref top, variable, config, order++));
+			configPage.ConfigElements.Add(WrapIt(null, ref top, variable, config));
 		}
 	}
 
-	public virtual Tuple<UIElement, UIElement> WrapIt(UIElement parent, ref int top, PropertyFieldWrapper memberInfo, object item, int order, object list = null, Type arrayType = null, int index = -1)
+	public virtual UIElement WrapIt(UIElement parent, ref int top, PropertyFieldWrapper memberInfo, object item, object list = null, Type arrayType = null, int index = -1)
 	{
 		int elementHeight;
 		Type type = memberInfo.Type;
@@ -859,47 +859,31 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 
 			elementHeight = (int)e.GetOuterDimensions().Height;
 
-			var container = GetContainer(e, index == -1 ? order : index);
-			container.Height.Pixels = elementHeight;
-
 			if (parent is UIList uiList) {
-				uiList.Add(container);
-				uiList.GetTotalHeight();
+				uiList.Add(e);
 			}
 			else if (parent is not null) {
 				// Only Vector2 and Color use this I think, but modders can use the non-UIList approach for custom UI and layout.
-				container.Top.Pixels = top;
-				container.Width.Pixels = -20;
-				container.Left.Pixels = 20;
+				e.Top.Pixels = top;
+				e.Width.Pixels -= 20;
+				e.Left.Pixels += 20;
 				top += elementHeight + 4;
-				parent.Append(container);
+				parent.Append(e);
 				parent.Height.Set(top, 0);
 			}
 
-			var tuple = new Tuple<UIElement, UIElement>(container, e);
-
-			return tuple;
+			return e;
 		}
 		return null;
 	}
 
-	public virtual UIElement GetContainer(UIElement containee, int sortid)
-	{
-		UIElement container = new UISortableElement(sortid);
-		container.Width.Set(0f, 1f);
-		container.Height.Set(30f, 0f);
-		//container.HAlign = 1f;
-		container.Append(containee);
-		return container;
-	}
-
-	public virtual Tuple<UIElement, UIElement> HandleHeader(UIElement parent, ref int top, ref int order, PropertyFieldWrapper variable)
+	public virtual UIElement HandleHeader(UIElement parent, ref int top, PropertyFieldWrapper variable)
 	{
 		HeaderAttribute header = ConfigManager.GetLocalizedHeader(variable.MemberInfo);
 
 		if (header != null) {
 			var wrapper = new PropertyFieldWrapper(typeof(HeaderAttribute).GetProperty(nameof(HeaderAttribute.Header)));
-			return WrapIt(parent, ref top, wrapper, header, order++);
+			return WrapIt(parent, ref top, wrapper, header);
 		}
 
 		return null;

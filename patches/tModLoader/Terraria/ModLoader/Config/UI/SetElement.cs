@@ -106,9 +106,9 @@ internal class SetElement : CollectionElement
 
 				var wrappermemberInfo = ConfigManager.GetFieldsAndProperties(this).ToList().First(x => x.Name == "DataWrapperList");
 				int index = i;
-				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(DataList, ref top, wrappermemberInfo, this, 0, DataWrapperList, genericType, i);
-				wrapped.Item2.Left.Pixels += 24;
-				wrapped.Item2.Width.Pixels -= 24;
+				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(DataList, ref top, wrappermemberInfo, this, DataWrapperList, genericType, i);
+				wrapped.Left.Pixels += 24;
+				wrapped.Width.Pixels -= 24;
 
 				// Add delete button.
 				UIModConfigHoverImage deleteButton = new UIModConfigHoverImage(DeleteTexture, Language.GetTextValue("tModLoader.ModConfigRemove"));
@@ -122,7 +122,7 @@ internal class SetElement : CollectionElement
 					SetupList();
 					ConfigManager.CurrentConfigUI.OnConfigModified();
 				};
-				wrapped.Item1.Append(deleteButton);
+				wrapped.Append(deleteButton);
 
 				i++;
 			}

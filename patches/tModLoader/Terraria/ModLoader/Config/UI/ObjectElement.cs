@@ -257,13 +257,13 @@ internal class ObjectElement : ConfigElement<object>
 
 					int top = 0;
 
-					ConfigManager.CurrentConfigUI.HandleHeader(dataList, ref top, ref order, variable);
+					ConfigManager.CurrentConfigUI.HandleHeader(dataList, ref top, variable);
 
-					var wrapped = ConfigManager.CurrentConfigUI.WrapIt(dataList, ref top, variable, data, order++);
+					var wrapped = ConfigManager.CurrentConfigUI.WrapIt(dataList, ref top, variable, data);
 
 					if (List != null) {
 						//wrapped.Item1.Left.Pixels -= 20;
-						wrapped.Item1.Width.Pixels += 20;
+						wrapped.Width.Pixels += 20;
 					}
 					else {
 						//wrapped.Item1.Left.Pixels += 20;

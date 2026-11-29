@@ -41,7 +41,7 @@ namespace ExampleMod.Common.Configs.CustomUI
 		private int configElementTop;
 		private bool refreshQueued;
 		private UIPanel panel;
-		private List<Tuple<UIElement, UIElement>> configElements = [];
+		private List<UIElement> configElements = [];
 		private UIText configMessage;
 
 		public ExampleCustomConfigUI() {
@@ -178,7 +178,7 @@ namespace ExampleMod.Common.Configs.CustomUI
 			// Read UIModConfig.WrapIt to understand this code a bit better
 
 			foreach (var element in configElements) {
-				element.Item1.Remove();
+				element.Remove();
 			}
 			configElements.Clear();
 
@@ -187,13 +187,13 @@ namespace ExampleMod.Common.Configs.CustomUI
 			var boolField = new PropertyFieldWrapper(config.GetType().GetField(nameof(config.SomeBool)));
 			var intField = new PropertyFieldWrapper(config.GetType().GetField(nameof(config.SomeInt)));
 
-			var boolElement = dummyUI.WrapIt(null, ref unused, boolField, pendingConfig, unused);
-			boolElement.Item1.Top.Pixels = configElementTop;
-			var intElement = dummyUI.WrapIt(null, ref unused, intField, pendingConfig, unused);
-			intElement.Item1.Top.Pixels = boolElement.Item1.Top.Pixels + boolElement.Item1.Height.Pixels + 5;
+			var boolElement = dummyUI.WrapIt(null, ref unused, boolField, pendingConfig);
+			boolElement.Top.Pixels = configElementTop;
+			var intElement = dummyUI.WrapIt(null, ref unused, intField, pendingConfig);
+			intElement.Top.Pixels = boolElement.Top.Pixels + boolElement.Height.Pixels + 5;
 
-			panel.Append(boolElement.Item1);
-			panel.Append(intElement.Item1);
+			panel.Append(boolElement);
+			panel.Append(intElement);
 
 			configElements = [boolElement, intElement];
 		}

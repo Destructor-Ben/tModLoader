@@ -82,9 +82,9 @@ namespace ExampleMod.Common.Configs.CustomUI
 		}
 
 		// Theme the config elements
-		public override Tuple<UIElement, UIElement> WrapIt(UIElement parent, ref int top, PropertyFieldWrapper memberInfo, object item, int order, object list = null, Type arrayType = null, int index = -1) {
-			var element =  base.WrapIt(parent, ref top, memberInfo, item, order, list, arrayType, index);
-			if (element.Item2 is not ConfigElement configElement) {
+		public override UIElement WrapIt(UIElement parent, ref int top, PropertyFieldWrapper memberInfo, object item, object list = null, Type arrayType = null, int index = -1) {
+			var element =  base.WrapIt(parent, ref top, memberInfo, item, list, arrayType, index);
+			if (element is not ConfigElement configElement) {
 				return element;
 			}
 

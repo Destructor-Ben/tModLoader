@@ -32,14 +32,13 @@ namespace ExampleMod.Common.Configs.CustomUI
 			// Item is the owner object instance, MemberInfo is the info about this field in Item
 
 			int height = 30;
-			int order = 0;
 
 			foreach (PropertyFieldWrapper variable in ConfigManager.GetFieldsAndProperties(subitem)) {
-				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(this, ref height, variable, subitem, order++);
+				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(this, ref height, variable, subitem);
 
 				if (List != null) {
-					wrapped.Item1.Left.Pixels -= 20;
-					wrapped.Item1.Width.Pixels += 20;
+					wrapped.Left.Pixels -= 20;
+					wrapped.Width.Pixels += 20;
 				}
 			}
 		}

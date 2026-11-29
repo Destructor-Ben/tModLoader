@@ -216,12 +216,12 @@ internal class DictionaryElement : CollectionElement
 				var wrappermemberInfo = ConfigManager.GetFieldsAndProperties(this).ToList()[0];
 				int index = i;
 				//TODO: Sometime key is below value for some reason. IntFloatDictionary.
-				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(DataList, ref top, wrappermemberInfo, this, 0, dataWrapperList, genericType, i);
+				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(DataList, ref top, wrappermemberInfo, this, dataWrapperList, genericType, i);
 				//var wrapped = ConfigManager.CurrentConfigUI.WrapIt(dataList, ref top, wrappermemberInfo, wrapperwrapper, ref sliderID);
 
 				// Save wrap, pre save check?
-				wrapped.Item2.Left.Pixels += 24;
-				wrapped.Item2.Width.Pixels -= 24;
+				wrapped.Left.Pixels += 24;
+				wrapped.Width.Pixels -= 24;
 
 				// Add delete button.
 				UIModConfigHoverImage deleteButton = new UIModConfigHoverImage(DeleteTexture, Language.GetTextValue("tModLoader.ModConfigRemove"));
@@ -236,7 +236,7 @@ internal class DictionaryElement : CollectionElement
 					ConfigManager.CurrentConfigUI.OnConfigModified();
 				};
 
-				wrapped.Item1.Append(deleteButton);
+				wrapped.Append(deleteButton);
 
 				i++;
 			}

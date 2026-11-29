@@ -22,6 +22,6 @@ public interface IConfigUI
 	void UnblockInput() { }
 
 	void SetupConfigPage(UIModConfig.ConfigPage configPage, object config, PropertyFieldWrapper memberInfo) { }
-	Tuple<UIElement, UIElement> WrapIt(UIElement parent, ref int top, PropertyFieldWrapper memberInfo, object item, int order, object list = null, Type arrayType = null, int index = -1) => null;
-	Tuple<UIElement, UIElement> HandleHeader(UIElement parent, ref int top, ref int order, PropertyFieldWrapper variable) => null;
+	UIElement WrapIt(UIElement parent, ref int top, PropertyFieldWrapper memberInfo, object item, object list = null, Type arrayType = null, int index = -1) => null;
+	UIElement HandleHeader(UIElement parent, ref int top, PropertyFieldWrapper variable) => null;
 }

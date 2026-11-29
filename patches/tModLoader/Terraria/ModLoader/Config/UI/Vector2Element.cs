@@ -96,12 +96,11 @@ internal class Vector2Element : ConfigElement
 			increment = (float)IncrementAttribute.Increment;
 		}
 
-		int order = 0;
 		foreach (PropertyFieldWrapper variable in ConfigManager.GetFieldsAndProperties(c)) {
-			var wrapped = ConfigManager.CurrentConfigUI.WrapIt(this, ref height, variable, c, order++);
+			var wrapped = ConfigManager.CurrentConfigUI.WrapIt(this, ref height, variable, c);
 
 			// Can X and Y inherit range and increment automatically? Pass in "fake PropertyFieldWrapper" to achieve? Real one desired for label.
-			if (wrapped.Item2 is FloatElement floatElement) {
+			if (wrapped is FloatElement floatElement) {
 				floatElement.Min = min;
 				floatElement.Max = max;
 				floatElement.Increment = increment;
@@ -109,8 +108,8 @@ internal class Vector2Element : ConfigElement
 			}
 
 			if (Vector2List != null) {
-				wrapped.Item1.Left.Pixels -= 20;
-				wrapped.Item1.Width.Pixels += 20;
+				wrapped.Left.Pixels -= 20;
+				wrapped.Width.Pixels += 20;
 			}
 		}
 	}
