@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Terraria.Localization;
 using Terraria.ModLoader.UI;
+using Terraria.UI;
 
 namespace Terraria.ModLoader.Config.UI;
 
@@ -106,9 +107,9 @@ internal class SetElement : CollectionElement
 
 				var wrappermemberInfo = ConfigManager.GetFieldsAndProperties(this).ToList().First(x => x.Name == "DataWrapperList");
 				int index = i;
-				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(DataList, ref top, wrappermemberInfo, this, DataWrapperList, genericType, i);
-				wrapped.Left.Pixels += 24;
-				wrapped.Width.Pixels -= 24;
+				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(null, ref top, wrappermemberInfo, this, DataWrapperList, genericType, i);
+				wrapped.Width.Pixels -= 30;
+				wrapped.HAlign = 1f;
 
 				// Add delete button.
 				UIModConfigHoverImage deleteButton = new UIModConfigHoverImage(DeleteTexture, Language.GetTextValue("tModLoader.ModConfigRemove"));
@@ -122,7 +123,14 @@ internal class SetElement : CollectionElement
 					SetupList();
 					ConfigManager.CurrentConfigUI.OnConfigModified();
 				};
-				wrapped.Append(deleteButton);
+
+				var container = new UIElement {
+					Width = { Percent = 1f },
+					Height = { Pixels = wrapped.Height.Pixels },
+				};
+				container.Append(wrapped);
+				container.Append(deleteButton);
+				DataList.Add(container);
 
 				i++;
 			}

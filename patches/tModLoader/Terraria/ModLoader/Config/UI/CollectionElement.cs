@@ -62,6 +62,7 @@ internal abstract class CollectionElement : ConfigElement
 		DataList.Left.Set(0, 0f);
 		DataList.Height.Set(0, 1f);
 		DataList.ListPadding = 5f;
+		DataList.ManualSortMethod = (list) => { }; // Items are already in order, no need to sort list.
 		DataListElement.Append(DataList);
 
 		UIScrollbar scrollbar = new UIScrollbar();

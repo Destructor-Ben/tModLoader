@@ -7,6 +7,7 @@ using System.Linq;
 using Terraria.GameContent.UI.Elements;
 using Terraria.Localization;
 using Terraria.ModLoader.UI;
+using Terraria.UI;
 
 namespace Terraria.ModLoader.Config.UI;
 
@@ -216,12 +217,9 @@ internal class DictionaryElement : CollectionElement
 				var wrappermemberInfo = ConfigManager.GetFieldsAndProperties(this).ToList()[0];
 				int index = i;
 				//TODO: Sometime key is below value for some reason. IntFloatDictionary.
-				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(DataList, ref top, wrappermemberInfo, this, dataWrapperList, genericType, i);
-				//var wrapped = ConfigManager.CurrentConfigUI.WrapIt(dataList, ref top, wrappermemberInfo, wrapperwrapper, ref sliderID);
-
-				// Save wrap, pre save check?
-				wrapped.Left.Pixels += 24;
-				wrapped.Width.Pixels -= 24;
+				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(null, ref top, wrappermemberInfo, this, dataWrapperList, genericType, i);
+				wrapped.Width.Pixels -= 30;
+				wrapped.HAlign = 1f;
 
 				// Add delete button.
 				UIModConfigHoverImage deleteButton = new UIModConfigHoverImage(DeleteTexture, Language.GetTextValue("tModLoader.ModConfigRemove"));
@@ -236,7 +234,13 @@ internal class DictionaryElement : CollectionElement
 					ConfigManager.CurrentConfigUI.OnConfigModified();
 				};
 
-				wrapped.Append(deleteButton);
+				var container = new UIElement {
+					Width = { Percent = 1f },
+					Height = { Pixels = wrapped.Height.Pixels },
+				};
+				container.Append(wrapped);
+				container.Append(deleteButton);
+				DataList.Add(container);
 
 				i++;
 			}

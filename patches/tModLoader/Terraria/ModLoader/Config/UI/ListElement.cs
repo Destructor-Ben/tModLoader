@@ -44,16 +44,22 @@ internal class ListElement : CollectionElement
 		if (Data != null) {
 			for (int i = 0; i < ((IList)Data).Count; i++) {
 				int index = i;
-				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(DataList, ref top, MemberInfo, Item, Data, listType, index);
-
-				wrapped.Left.Pixels += 24;
+				var wrapped = ConfigManager.CurrentConfigUI.WrapIt(null, ref top, MemberInfo, Item, Data, listType, index);
 				wrapped.Width.Pixels -= 30;
+				wrapped.HAlign = 1f;
 
 				// Add delete button.
 				UIModConfigHoverImage deleteButton = new UIModConfigHoverImage(DeleteTexture, Language.GetTextValue("tModLoader.ModConfigRemove"));
 				deleteButton.VAlign = 0.5f;
 				deleteButton.OnLeftClick += (a, b) => { ((IList)Data).RemoveAt(index); SetupList(); ConfigManager.CurrentConfigUI.OnConfigModified(); };
-				wrapped.Append(deleteButton);
+
+				var container = new UIElement {
+					Width = { Percent = 1f },
+					Height = { Pixels = wrapped.Height.Pixels },
+				};
+				container.Append(wrapped);
+				container.Append(deleteButton);
+				DataList.Add(container);
 			}
 		}
 	}
