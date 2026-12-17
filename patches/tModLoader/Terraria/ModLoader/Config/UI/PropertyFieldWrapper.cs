@@ -10,10 +10,12 @@ public class PropertyFieldWrapper
 
 	public bool IsField => fieldInfo != null;
 	public bool IsProperty => propertyInfo != null;
+	public bool CanRead => fieldInfo != null || propertyInfo.CanRead;
+	public bool CanWrite => fieldInfo != null || propertyInfo.CanWrite;
 	public MemberInfo MemberInfo => fieldInfo ?? (MemberInfo)propertyInfo;
 	public string Name => fieldInfo?.Name ?? propertyInfo.Name;
 	public Type Type => fieldInfo?.FieldType ?? propertyInfo.PropertyType;
-	public bool IsFieldOfAnEnum => Type.IsEnum && (fieldInfo?.DeclaringType.IsEnum ?? false);
+	public bool IsFieldOfAnEnum => Type.IsEnum && (fieldInfo?.DeclaringType?.IsEnum ?? false);
 
 	public PropertyFieldWrapper(FieldInfo fieldInfo)
 	{
@@ -29,19 +31,18 @@ public class PropertyFieldWrapper
 	{
 		if (fieldInfo != null)
 			return fieldInfo.GetValue(obj);
-		else
+
+		if (CanRead)
 			return propertyInfo.GetValue(obj, null);
+
+		throw new InvalidOperationException("tModLoader does not support read-only properties in configs");
 	}
 
 	public void SetValue(object obj, object value)
 	{
 		if (fieldInfo != null)
 			fieldInfo.SetValue(obj, value);
-		else {
-			if (propertyInfo.CanWrite) // TODO: Grey out?
-				propertyInfo.SetValue(obj, value, null);
-		}
+		else if (propertyInfo.CanWrite)
+			propertyInfo.SetValue(obj, value, null);
 	}
-
-	public bool CanWrite => fieldInfo != null || propertyInfo.CanWrite;
 }

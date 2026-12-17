@@ -449,7 +449,7 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 		// This (unfortunately) preserves the legacy behaviour of configs going back to the main config page on save/revert/restore.
 		configPageStack.Clear();
 		rootConfigPage = new ConfigPage(modConfig.DisplayName);
-		SetupConfigPage(rootConfigPage, pendingConfig, null);
+		SetupConfigPage(rootConfigPage, pendingConfig.DummyConfigField);
 		configPageStack.Push(rootConfigPage);
 	}
 
@@ -625,7 +625,7 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 
 		configPageStack.Clear();
 		rootConfigPage = new ConfigPage(modConfig.DisplayName);
-		SetupConfigPage(rootConfigPage, pendingConfig, null);
+		SetupConfigPage(rootConfigPage, pendingConfig.DummyConfigField);
 		PushConfigPage(rootConfigPage);
 
 		RefreshUI(delayRefresh: false);
@@ -651,7 +651,7 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 
 		// Potential future support: ModConfigShowcaseDataTypes@SomeClassA/Header:enabled, ModConfigShowcaseDataTypes@SomeList/3, ModConfigShowcaseMisc@collapsedList
 		var desiredElement = configElementList._items.Find(x => {
-			if (x is UISortableElement sortableElement && sortableElement.Children.FirstOrDefault() is ConfigElement configElement && configElement.MemberInfo.Name == scrollToOption) {
+			if (x is UISortableElement sortableElement && sortableElement.Children.FirstOrDefault() is ConfigElement configElement && configElement.Field.Member.Name == scrollToOption) {
 				if (configElement is ObjectElement objectElement && objectElement.separateConfigPage != null) {
 					PushConfigPage(objectElement.separateConfigPage);
 					return true;
@@ -680,44 +680,37 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 
 	#region ConfigElement Handling
 
-	public virtual void SetupConfigPage(ConfigPage configPage, object config, PropertyFieldWrapper memberInfo)
+	public virtual void SetupConfigPage(ConfigPage configPage, ConfigField parentField)
 	{
-		BackgroundColorAttribute backgroundColorAttribute = memberInfo != null
-			? ConfigManager.GetCustomAttributeFromMemberThenMemberType<BackgroundColorAttribute>(memberInfo, config, null)
-			: (BackgroundColorAttribute)Attribute.GetCustomAttribute(config.GetType(), typeof(BackgroundColorAttribute));
+		var parentObject = parentField.Value;
+		var backgroundColorAttribute = parentObject is ConfigField f
+			? f.GetAttribute<BackgroundColorAttribute>()
+			: (BackgroundColorAttribute)Attribute.GetCustomAttribute(parentObject.GetType(), typeof(BackgroundColorAttribute));
 
 		if (backgroundColorAttribute is not null) {
 			configPage.BackgroundColor = backgroundColorAttribute.Color;
 		}
 
 		int top = 0;
-		// ReSharper disable once LoopCanBePartlyConvertedToQuery
-		foreach (PropertyFieldWrapper variable in ConfigManager.GetFieldsAndProperties(config)) {
-			if (Attribute.IsDefined(variable.MemberInfo, typeof(JsonIgnoreAttribute)) && !Attribute.IsDefined(variable.MemberInfo, typeof(ShowDespiteJsonIgnoreAttribute)))
-				continue;
-
-			var header = HandleHeader(null, ref top, variable);
-			if (header is not null) {
+		foreach (var field in ObjectHelpers.GetConfigFields(parentField)) {
+			var header = HandleHeader(null, ref top, field);
+			if (header is not null)
 				configPage.ConfigElements.Add(header);
-			}
 
-			configPage.ConfigElements.Add(WrapIt(null, ref top, variable, config));
+			var element = WrapIt(null, ref top, field);
+			configPage.ConfigElements.Add(element);
 		}
 	}
 
-	public virtual UIElement WrapIt(UIElement parent, ref int top, PropertyFieldWrapper memberInfo, object item, object list = null, Type arrayType = null, int index = -1)
+	public virtual UIElement WrapIt(UIElement parent, ref int top, ConfigField field)
 	{
-		int elementHeight;
-		Type type = memberInfo.Type;
-
-		if (arrayType != null) {
-			type = arrayType;
-		}
+		var type = field.Member.Type;
+		string fieldName = field.Member.Name;
 
 		UIElement e;
 
 		// TODO: Other common structs? -- Rectangle, Point
-		var customUI = ConfigManager.GetCustomAttributeFromMemberThenMemberType<CustomModConfigItemAttribute>(memberInfo, null, null);
+		var customUI = field.GetAttribute<CustomModConfigItemAttribute>();
 
 		#region Big if statement
 
@@ -732,15 +725,12 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 					e = instance as UIElement;
 				}
 				else {
-					e = new UIText($"{customUIType.Name} specified via CustomModConfigItem for {memberInfo.Name} does not have an empty constructor.");
+					e = new UIText($"{customUIType.Name} specified via CustomModConfigItem for {fieldName} does not have an empty constructor.");
 				}
 			}
 			else {
-				e = new UIText($"{customUIType.Name} specified via CustomModConfigItem for {memberInfo.Name} does not inherit from ConfigElement.");
+				e = new UIText($"{customUIType.Name} specified via CustomModConfigItem for {fieldName} does not inherit from ConfigElement.");
 			}
-		}
-		else if (item.GetType() == typeof(HeaderAttribute)) {
-			e = new HeaderElement((string)memberInfo.GetValue(item));
 		}
 		else if (type == typeof(ItemDefinition)) {
 			e = new ItemDefinitionElement();
@@ -783,7 +773,7 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 			e = new UIntElement();
 		}
 		else if (type == typeof(int)) {
-			SliderAttribute sliderAttribute = ConfigManager.GetCustomAttributeFromMemberThenMemberType<SliderAttribute>(memberInfo, item, list);
+			SliderAttribute sliderAttribute = field.GetAttribute<SliderAttribute>();
 
 			if (sliderAttribute != null)
 				e = new IntRangeElement();
@@ -791,7 +781,7 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 				e = new IntInputElement();
 		}
 		else if (type == typeof(string)) {
-			OptionStringsAttribute ost = ConfigManager.GetCustomAttributeFromMemberThenMemberType<OptionStringsAttribute>(memberInfo, item, list);
+			OptionStringsAttribute ost = field.GetAttribute<OptionStringsAttribute>();
 			if (ost != null)
 				e = new StringOptionElement();
 			else
@@ -804,10 +794,10 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 			e = new ULongElement();
 		}
 		else if (type.IsEnum) {
-			if (list != null)
-				e = new UIText($"{memberInfo.Name} not handled yet ({type.Name}).");
+			if (field.InCollection)
+				e = new UIText($"{fieldName} not handled yet ({type.Name}).");
 			else {
-				SliderAttribute sliderAttribute = ConfigManager.GetCustomAttributeFromMemberThenMemberType<SliderAttribute>(memberInfo, item, list);
+				SliderAttribute sliderAttribute = field.GetAttribute<SliderAttribute>();
 				bool useNewElements = sliderAttribute == null;
 				if (useNewElements)
 					e = new EnumElement2();
@@ -828,13 +818,13 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 			e = new DictionaryElement();
 		}
 		else if (type == typeof(object)) {
-			e = new UIText($"{memberInfo.Name} can't be of the Type Object.");
+			e = new UIText($"{fieldName} can't be of the Type Object.");
 		}
 		else if (type.IsClass) {
 			e = new ObjectElement(/*, ignoreSeparatePage: ignoreSeparatePage*/);
 		}
 		else if (type.IsValueType && !type.IsPrimitive) {
-			e = new UIText($"{memberInfo.Name} not handled yet ({type.Name}) Structs need special UI.");
+			e = new UIText($"{fieldName} not handled yet ({type.Name}) Structs need special UI.");
 			//e.Top.Pixels += 6;
 			e.Height.Pixels += 6;
 			e.Left.Pixels += 4;
@@ -842,7 +832,7 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 			//object subitem = memberInfo.GetValue(item);
 		}
 		else {
-			e = new UIText($"{memberInfo.Name} not handled yet ({type.Name})");
+			e = new UIText($"{fieldName} not handled yet ({type.Name})");
 			e.Top.Pixels += 6;
 			e.Left.Pixels += 4;
 		}
@@ -851,42 +841,48 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 
 		if (e != null) {
 			if (e is ConfigElement configElement) {
-				configElement.Bind(memberInfo, item, (IList)list, index);
-				configElement.OnBind();
+				configElement.Bind(field);
 			}
 
-			e.Recalculate();
-
-			elementHeight = (int)e.GetOuterDimensions().Height;
-
-			if (parent is UIList uiList) {
-				uiList.Add(e);
-			}
-			else if (parent is not null) {
-				// Only Vector2 and Color use this I think, but modders can use the non-UIList approach for custom UI and layout.
-				e.Top.Pixels = top;
-				e.Width.Pixels -= 20;
-				e.Left.Pixels += 20;
-				top += elementHeight + 4;
-				parent.Append(e);
-				parent.Height.Set(top, 0);
-			}
+			HandleParent(parent, e, ref top);
 
 			return e;
 		}
 		return null;
 	}
 
-	public virtual UIElement HandleHeader(UIElement parent, ref int top, PropertyFieldWrapper variable)
+	internal static void HandleParent(UIElement parent, UIElement e, ref int top)
 	{
-		HeaderAttribute header = ConfigManager.GetLocalizedHeader(variable.MemberInfo);
+		e.Recalculate();
+		int elementHeight = (int)e.GetOuterDimensions().Height;
 
-		if (header != null) {
-			var wrapper = new PropertyFieldWrapper(typeof(HeaderAttribute).GetProperty(nameof(HeaderAttribute.Header)));
-			return WrapIt(parent, ref top, wrapper, header);
+		if (parent is UIList uiList) {
+			uiList.Add(e);
 		}
+		else if (parent is not null) {
+			// Only Vector2 and Color use this I think, but modders can use the non-UIList approach for custom UI and layout.
+			e.Top.Pixels = top;
+			e.Width.Pixels -= 20;
+			e.Left.Pixels += 20;
+			top += elementHeight + 4;
+			parent.Append(e);
+			parent.Height.Set(top, 0);
+		}
+	}
 
-		return null;
+	public virtual UIElement HandleHeader(UIElement parent, ref int top, ConfigField field)
+	{
+		if (field.InCollection)
+			return null;
+
+		HeaderAttribute header = ConfigManager.GetLocalizedHeader(field.Member.MemberInfo);
+		if (header == null)
+			return null;
+
+		var e = new HeaderElement(header.Header);
+		HandleParent(parent, e, ref top);
+		return e;
+
 	}
 
 	#endregion

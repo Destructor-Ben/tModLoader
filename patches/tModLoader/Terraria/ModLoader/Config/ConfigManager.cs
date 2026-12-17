@@ -136,6 +136,7 @@ public static class ConfigManager
 				try {
 					_ = config.DisplayName;
 
+					// TODO: refactor all of these to use ConfigFields
 					RegisterLocalizationKeysForMembers(config.GetType());
 				}
 				catch (Exception e) {
@@ -149,7 +150,8 @@ public static class ConfigManager
 	private static void RegisterLocalizationKeysForMembers(Type type)
 	{
 		AssemblyManager.GetAssemblyOwner(type.Assembly, out var modName);
-		foreach (PropertyFieldWrapper variable in GetFieldsAndProperties(type)) {
+		// TODO: refactor to use ConfigField
+		foreach (PropertyFieldWrapper variable in PropertyFieldWrapper.GetFieldsAndProperties(type)) {
 			// Handle obsolete attributes. Use them to populate value of key, if present, to ease porting.
 			var labelObsolete = GetLegacyLabelAttribute(variable.MemberInfo);
 			var tooltipObsolete = GetLegacyTooltipAttribute(variable.MemberInfo);
@@ -453,21 +455,6 @@ public static class ConfigManager
 		return;
 	}
 
-	public static IEnumerable<PropertyFieldWrapper> GetFieldsAndProperties(object item) => GetFieldsAndProperties(item.GetType());
-
-	public static IEnumerable<PropertyFieldWrapper> GetFieldsAndProperties(Type type)
-	{
-		PropertyInfo[] properties = type.GetProperties(
-			BindingFlags.Public |
-			BindingFlags.Instance);
-
-		FieldInfo[] fields = type.GetFields(
-			BindingFlags.Public |
-			BindingFlags.Instance);
-
-		return fields.Select(x => new PropertyFieldWrapper(x)).Concat(properties.Select(x => new PropertyFieldWrapper(x)));
-	}
-
 	/// <summary>
 	/// Creates a clone of the provided ModConfig. This clone can be modified independently of the active config.
 	/// <br/><br/> Mods can use this method to create a clone of the active config, then use it to populate a UI. The player can use the UI to make several changes then save them all at once.
@@ -475,7 +462,8 @@ public static class ConfigManager
 	public static ModConfig GeneratePopulatedClone(ModConfig original)
 	{
 		string json = JsonConvert.SerializeObject(original, ConfigManager.serializerSettings);
-		ModConfig properClone = original.Clone();
+		// The shallow clone becomes a deep clone when repopulated, since any reference types are reassigned entirely (instead of being mutated)
+		ModConfig properClone = original.ShallowClone();
 		JsonConvert.PopulateObject(json, properClone, ConfigManager.serializerSettings);
 		return properClone;
 	}
@@ -486,57 +474,6 @@ public static class ConfigManager
 			return false;
 
 		return JsonConvert.SerializeObject(a, serializerSettingsCompact) == JsonConvert.SerializeObject(b, serializerSettingsCompact);
-	}
-
-	public static object? AlternateCreateInstance(Type type)
-	{
-		if (type == typeof(string))
-			return "";
-		return Activator.CreateInstance(type, true);
-	}
-
-	// Gets an Attribute from a property or field. Attribute defined on Member has highest priority, followed by attribute defined on the Class of that member.
-	public static T? GetCustomAttributeFromMemberThenMemberType<T>(PropertyFieldWrapper memberInfo, object? item, object? array) where T : Attribute
-	{
-		return
-			(T?)Attribute.GetCustomAttribute(memberInfo.MemberInfo, typeof(T)) ?? // on the member itself
-			(T?)Attribute.GetCustomAttribute(memberInfo.Type, typeof(T), true); // on the class
-																				// TODO: The intention was to prioritize the Type of the element in the array at this index. That was never hooked up it seems, and it might not make sense to apply this behavior to all config attributes at this time. Needs more thought, specifically about collections and which attributes to "inherit". For example, currently ListOfPair won't use Pair BackgroundColor
-	}
-
-	// Used to get an attribute for a member that is a generic collection. The member attribute has highest priority, then attribute on the generic Type.
-	public static T? GetCustomAttributeFromCollectionMemberThenElementType<T>(MemberInfo memberInfo, Type elementType) where T : Attribute
-	{
-		return
-			(T?)Attribute.GetCustomAttribute(memberInfo, typeof(T)) ?? // on the member itself
-			(T?)Attribute.GetCustomAttribute(elementType, typeof(T), true); // on a provided fallback type
-	}
-
-	// TODO: better home?
-	public static bool ObjectEquals(object? a, object? b)
-	{
-		if (ReferenceEquals(a, b))
-			return true;
-		if (a == null || b == null)
-			return false;
-		if (a is IEnumerable && b is IEnumerable && !(a is string) && !(b is string))
-			return EnumerableEquals((IEnumerable)a, (IEnumerable)b);
-		return a.Equals(b);
-	}
-
-	public static bool EnumerableEquals(IEnumerable a, IEnumerable b)
-	{
-		IEnumerator enumeratorA = a.GetEnumerator();
-		IEnumerator enumeratorB = b.GetEnumerator();
-		bool hasNextA = enumeratorA.MoveNext();
-		bool hasNextB = enumeratorB.MoveNext();
-		while (hasNextA && hasNextB) {
-			if (!ObjectEquals(enumeratorA.Current, enumeratorB.Current))
-				return false;
-			hasNextA = enumeratorA.MoveNext();
-			hasNextB = enumeratorB.MoveNext();
-		}
-		return !hasNextA && !hasNextB;
 	}
 
 	internal static string FormatTextAttribute(LocalizedText localizedText, object[]? args)
