@@ -697,12 +697,12 @@ public class UIModConfig : UIState, IHaveBackButtonCommand, IConfigUI
 			if (header is not null)
 				configPage.ConfigElements.Add(header);
 
-			var element = WrapIt(null, ref top, field);
+			var element = WrapIt(null, field, ref top);
 			configPage.ConfigElements.Add(element);
 		}
 	}
 
-	public virtual UIElement WrapIt(UIElement parent, ref int top, ConfigField field)
+	public virtual UIElement WrapIt(UIElement parent, ConfigField field, ref int top)
 	{
 		var type = field.Member.Type;
 		string fieldName = field.Member.Name;

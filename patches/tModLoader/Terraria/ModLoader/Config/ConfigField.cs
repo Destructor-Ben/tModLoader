@@ -37,6 +37,7 @@ public class ConfigField
 	// TODO: needs more thought for when refreshUI is implemented:
 	// - consider removing element 2 (iron ore) when element 3 (copper ore) is expanded
 	// - we don't want element 3 to suddenly change any of it's UI state
+	// TODO: to resolve above, we could adjust the indices of all elements on removal to ensure their contents don't change
 	/// <summary>
 	/// If this <see cref="ConfigField"/> is in a collection, refers to the index of this in <see cref="Parent"/>.
 	/// <br/><br/> Is -1 if this <see cref="ConfigField"/> is not in a collection. See also: <seealso cref="InCollection"/>.
